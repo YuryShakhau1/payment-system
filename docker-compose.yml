@@ -1,4 +1,69 @@
 services:
+  key-cloak-db:
+    image: postgres:18-alpine
+    container_name: key_cloak_db
+    restart: unless-stopped
+    profiles:
+      - infr
+      - core
+      - no-payment
+      - backend
+      - full
+    command: >
+      postgres 
+      -c shared_buffers=32MB 
+      -c max_connections=20 
+      -c work_mem=2MB 
+      -c maintenance_work_mem=8MB 
+      -c max_worker_processes=2 
+      -c max_parallel_workers=2
+    volumes:
+      - key_cloak_postgres_data:/var/lib/postgresql/data
+    environment:
+      POSTGRES_DB: ${AUTH_KEY_CLOAK_SERVICE_DB_NAME}
+      POSTGRES_USER: ${AUTH_KEY_CLOAK_SERVICE_DB_USERNAME}
+      POSTGRES_PASSWORD: ${AUTH_KEY_CLOAK_SERVICE_DB_PASSWORD}
+      PGDATA: /var/lib/postgresql/data/pgdata
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${AUTH_KEY_CLOAK_SERVICE_DB_USERNAME} -d ${AUTH_KEY_CLOAK_SERVICE_DB_NAME}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  keycloak-service:
+    image: quay.io/keycloak/keycloak:latest
+    container_name: keycloak_service
+    restart: unless-stopped
+    profiles:
+      - infr
+      - core
+      - no-payment
+      - backend
+      - full
+    command: start --import-realm
+    environment:
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://key-cloak-db:5432/${AUTH_KEY_CLOAK_SERVICE_DB_NAME}
+      KC_HTTP_PORT: 8086
+      KC_DB_USERNAME: ${AUTH_KEY_CLOAK_SERVICE_DB_USERNAME}
+      KC_DB_PASSWORD: ${AUTH_KEY_CLOAK_SERVICE_DB_PASSWORD}
+
+      KC_HOSTNAME: ${AUTH_KEY_CLOAK_HOSTNAME}
+      KC_HTTP_ENABLED: "true"
+      KC_PROXY_HEADERS: xforwarded
+
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${AUTH_KEY_CLOAK_ADMIN_USER}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${AUTH_KEY_CLOAK_ADMIN_PASSWORD}
+
+      KC_DB_POOL_MAX_SIZE: 10
+    ports:
+      - "${AUTH_KEY_CLOAK_SERVICE_PORT}:8086"
+    volumes:
+      - ./core-auth-service/shop-app-realm.json:/opt/keycloak/data/import/shop-app-realm.json:ro
+    depends_on:
+      key-cloak-db:
+        condition: service_healthy
+
   user-service-db:
     image: postgres:18-alpine
     container_name: user_service_postgres
@@ -416,6 +481,7 @@ services:
       - JAVA_OPTS=-XX:MaxRAMPercentage=70.0 -XX:InitialRAMPercentage=40.0 -XX:+UseG1GC
       - API_GATE_WAY_SERVICE_PORT=${API_GATE_WAY_SERVICE_PORT}
       - AUTH_SERVICE_URL=${AUTH_SERVICE_URL}
+      - AUTH_KEY_CLOAK_SERVICE_URL=${AUTH_KEY_CLOAK_SERVICE_URL}
       - USER_SERVICE_URL=${USER_SERVICE_URL}
       - PRODUCT_SERVICE_URL=${PRODUCT_SERVICE_URL}
       - ORDER_SERVICE_URL=${ORDER_SERVICE_URL}
@@ -490,6 +556,7 @@ services:
 
 
 volumes:
+  key_cloak_postgres_data:
   user_service_postgres_data:
   auth_service_postgres_data:
   product_service_postgres_data:

@@ -7,7 +7,7 @@ plugins {
 
 group = 'by.shakhau'
 version = '0.0.1-SNAPSHOT'
-description = 'core-auth-service'
+description = 'core'
 
 bootJar {
     enabled = false
@@ -28,8 +28,7 @@ repositories {
 }
 
 dependencies {
-    implementation 'org.springframework.boot:spring-boot-starter-web'
-    implementation 'org.springframework.boot:spring-boot-starter-security'
+    implementation 'org.springframework.boot:spring-boot-starter-json'
 
     implementation 'org.springframework.kafka:spring-kafka'
 

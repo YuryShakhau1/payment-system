@@ -13,12 +13,23 @@ spring:
     change-log: classpath:/db/changelog/db.changelog-master.yml
     enabled: true
 
-  jwt:
-    secret: ${PRIVATE_KEY}
-    access-expiration: ${JWT_ACCESS_EXPIRATION}
-    refresh-expiration: ${JWT_PRIVATE_EXPIRATION}
-    max-session-count: 5
-    authDomain: ${JWT_AUTH_DOMAIN}
+  security:
+    oauth2:
+      resource-server:
+        jwt:
+          issuer-uri: ${AUTH_KEY_CLOAK_HOSTNAME}/realms/shop-app
+          jwk-set-uri: ${AUTH_KEY_CLOAK_SERVICE_URL}/realms/shop-app/protocol/openid-connect/certs
+
+    jwt:
+      secret: ${PRIVATE_KEY}
+      access-expiration: ${JWT_ACCESS_EXPIRATION}
+      refresh-expiration: ${JWT_PRIVATE_EXPIRATION}
+      max-session-count: 5
+      authDomain: ${JWT_AUTH_DOMAIN}
+
+    key-cloak:
+      key-cloak-domain: ${AUTH_KEY_CLOAK_HOSTNAME}
+      client-id: shop-ui
 
   kafka:
     bootstrap-servers: ${KAFKA_HOST_PORT}

@@ -136,7 +136,7 @@ The base URL for all API endpoints.
 ### 1. Get current user info.
 
 GET /auth/users/me  
-`Authorization: Bearer <your_access_token>`  
+`Cookie: <your_access_token>`  
 
 * **Success (201 Created):**
 ```json
@@ -155,7 +155,7 @@ GET /auth/users/me
 ### 2. Get current user roles.
 
 GET /auth/users/me/roles  
-`Authorization: Bearer <your_access_token>`  
+`Cookie: <your_access_token>`  
 
 * **Success (201 Created):**
 ```json
@@ -266,7 +266,7 @@ POST /auth/token/refresh
 ### 3. Check if token valid.
 
 GET /auth/token/{token}/valid  
-`Authorization: Bearer <your_access_token>`  
+`Cookie: <your_access_token>`  
 
 * **Success (200):**
 ```json
@@ -282,7 +282,7 @@ GET /auth/token/{token}/valid
 Removes current session refresh token
 
 POST /auth/logout  
-`Authorization: Bearer <your_access_token>`  
+`Cookie: <your_access_token>`  
 
 * **Success (200):**
 
@@ -293,7 +293,7 @@ POST /auth/logout
 Removes all session refresh token
 
 POST /auth/logout/all  
-`Authorization: Bearer <your_access_token>`  
+`Cookie: <your_access_token>`  
 
 * **Success (200):**
 
@@ -308,7 +308,7 @@ POST /auth/logout/all
 Returns all available roles.
 
 GET /auth/roles  
-`Authorization: Bearer <your_access_token>` with ADMIN role  
+`Cookie: <your_access_token>` with ADMIN role  
 
 * **Success (200):**
 ```json
@@ -328,7 +328,7 @@ GET /auth/roles
 Returns all available roles.
 
 GET /auth/users/{userId}/roles  
-`Authorization: Bearer <your_access_token>` with ADMIN role  
+`Cookie: <your_access_token>` with ADMIN role  
 
 * **Success (200):**
 ```json
@@ -342,7 +342,7 @@ GET /auth/users/{userId}/roles
 ### 2. Add roles to user.
 
 POST /auth/users/{userId}/roles  
-`Authorization: Bearer <your_access_token>` with ADMIN role  
+`Cookie: <your_access_token>` with ADMIN role  
 
 ```json
 {
@@ -357,7 +357,7 @@ POST /auth/users/{userId}/roles
 ### 3. Delete user role by role name.
 
 DELETE /auth/users/{userId}/roles/{roleName}  
-`Authorization: Bearer <your_access_token>` with ADMIN role  
+`Cookie: <your_access_token>` with ADMIN role  
 
 * **Success (200):**
 

@@ -2,8 +2,14 @@ spring:
   profiles:
     active: test
 
-  jwt:
-    public-key: "classpath:certs/public_key.pem"
+  security:
+    oauth2:
+      resource-server:
+        jwt:
+          issuer-uri: ${AUTH_KEY_CLOAK_HOSTNAME:http://localhost:8086}/realms/shop-app
+          jwk-set-uri: ${AUTH_KEY_CLOAK_SERVICE_URL:http://localhost:8086}/realms/shop-app/protocol/openid-connect/certs
+    jwt:
+      public-key: "classpath:certs/public_key.pem"
 
   config:
     import: optional:file:.env-local[.properties]

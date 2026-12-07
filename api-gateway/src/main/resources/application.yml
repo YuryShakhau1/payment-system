@@ -2,8 +2,14 @@ server:
   port: ${API_GATE_WAY_SERVICE_PORT}
 
 spring:
-  jwt:
-    public-key: "classpath:certs/public_key.pem"
+  security:
+    oauth2:
+      resource-server:
+        jwt:
+          issuer-uri: ${AUTH_KEY_CLOAK_HOSTNAME}/realms/shop-app
+          jwk-set-uri: ${AUTH_KEY_CLOAK_SERVICE_URL}/realms/shop-app/protocol/openid-connect/certs
+    jwt:
+      public-key: "classpath:certs/public_key.pem"
 
   config:
     import: optional:file:.env-local[.properties]
@@ -16,6 +22,11 @@ spring:
           uri: ${AUTH_SERVICE_URL}
           predicates:
             - Path=/auth/**
+
+        - id: keycloak-service
+          uri: ${AUTH_KEY_CLOAK_SERVICE_URL}
+          predicates:
+            - Path=/realms/**,/resources/**,/js/**,/robots.txt
 
         - id: core-user-service
           uri: ${USER_SERVICE_URL}
