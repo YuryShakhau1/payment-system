@@ -4,6 +4,7 @@ import by.shakhau.ps.auth.config.KeyCloakProps;
 import by.shakhau.ps.auth.config.SecurityProps;
 import by.shakhau.ps.auth.controller.dto.request.KeycloakCallbackRequest;
 import by.shakhau.ps.auth.controller.dto.request.LoginRequest;
+import by.shakhau.ps.auth.controller.dto.response.KeycloakTokenResponse;
 import by.shakhau.ps.auth.model.RefreshToken;
 import by.shakhau.ps.auth.model.UserShortCredential;
 import by.shakhau.ps.auth.service.RefreshTokenService;
@@ -11,11 +12,11 @@ import by.shakhau.ps.auth.service.UserCredentialService;
 import by.shakhau.ps.auth.service.impl.JwtService;
 import by.shakhau.ps.auth.service.impl.JwtService.TokenInfo;
 import by.shakhau.ps.auth.util.PasswordUtil;
+import by.shakhau.ps.core.component.JwtParser;
 import by.shakhau.ps.core.controller.exception.UnauthorizedException;
 import by.shakhau.ps.core.controller.filter.SimpleAuthenticationFilter.UserPrincipal;
-import by.shakhau.ps.core.component.JwtParser;
 import by.shakhau.ps.core.service.exception.ResourceForbiddenException;
-import com.fasterxml.jackson.annotation.JsonProperty;
+import by.shakhau.ps.core.service.model.UserInfo;
 import io.jsonwebtoken.Claims;
 import jakarta.validation.Valid;
 import lombok.AllArgsConstructor;
@@ -26,23 +27,25 @@ import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
 import org.springframework.web.bind.annotation.CookieValue;
-import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientResponseException;
 
+import java.time.LocalDate;
 import java.util.Comparator;
 import java.util.Date;
 import java.util.List;
 import java.util.UUID;
 
+import static by.shakhau.ps.auth.model.Role.ROLE_USER;
 import static org.springframework.http.MediaType.APPLICATION_JSON_VALUE;
 
 @RestController
@@ -56,6 +59,7 @@ public class AuthController {
     private static final String ACCESS_TOKEN_PATH = "/";
     private static final String REFRESH_TOKEN_PATH = "/auth/token/refresh";
 
+    private final JwtDecoder jwtDecoder;
     private final SecurityProps securityProps;
     private final KeyCloakProps keyCloakProps;
     private final PasswordEncoder passwordEncoder;
@@ -141,6 +145,7 @@ public class AuthController {
         }
 
         KeycloakTokenResponse tokens = requestKeycloakTokens(formData);
+        registerIfNotExists(tokens.accessToken());
         return buildTokenResponse(tokens.accessToken(), tokens.refreshToken());
     }
 
@@ -156,16 +161,37 @@ public class AuthController {
         return buildLogoutResponse();
     }
 
-    private record KeycloakTokenResponse(
-            @JsonProperty("access_token") String accessToken,
-            @JsonProperty("refresh_token") String refreshToken
-    ) {}
+    private void registerIfNotExists(String accessToken) {
+        Jwt jwt = jwtDecoder.decode(accessToken);
+        UUID userId = UUID.fromString(jwt.getSubject());
+
+        if (userCredentialService.existsByUserId(userId)) {
+            return;
+        }
+
+        var userInfo = new UserInfo();
+        userInfo.setUserId(userId);
+        userInfo.setEmail(jwt.getClaimAsString("email"));
+        userInfo.setFirstName(jwt.getClaimAsString("given_name"));
+        userInfo.setLastName(jwt.getClaimAsString("family_name"));
+
+        String birthDateStr = jwt.getClaimAsString("birthDate");
+        if (birthDateStr != null && !birthDateStr.isBlank()) {
+            userInfo.setBirthDate(LocalDate.parse(birthDateStr));
+        }
+
+        userInfo.setPassword(new StringBuilder());
+        userInfo.setPasswordActive(true);
+        userInfo.setActive(true);
+
+        userCredentialService.registerExternalUser(userInfo, ROLE_USER);
+    }
 
     private KeycloakTokenResponse requestKeycloakTokens(MultiValueMap<String, String> formData) {
         try {
             KeycloakTokenResponse tokens = RestClient.create()
                     .post()
-                    .uri(keyCloakProps.getKeyCloakDomain() + "/realms/shop-app/protocol/openid-connect/token")
+                    .uri(keyCloakProps.getInternalDomain() + "/realms/shop-app/protocol/openid-connect/token")
                     .contentType(MediaType.APPLICATION_FORM_URLENCODED)
                     .body(formData)
                     .retrieve()
@@ -190,7 +216,7 @@ public class AuthController {
         try {
             KeycloakTokenResponse tokens = RestClient.create()
                     .post()
-                    .uri(keyCloakProps.getKeyCloakDomain() + "/realms/shop-app/protocol/openid-connect/token")
+                    .uri(keyCloakProps.getInternalDomain() + "/realms/shop-app/protocol/openid-connect/token")
                     .contentType(MediaType.APPLICATION_FORM_URLENCODED)
                     .body(formData)
                     .retrieve()

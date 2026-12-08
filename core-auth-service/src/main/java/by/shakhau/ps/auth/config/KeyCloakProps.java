@@ -11,6 +11,7 @@ import org.springframework.context.annotation.Configuration;
 @Setter
 public class KeyCloakProps {
 
-    private String keyCloakDomain;
+    private String internalDomain;
+    private String publicDomain;
     private String clientId;
 }

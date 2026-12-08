@@ -1,13 +1,15 @@
 package by.shakhau.ps.auth.service.impl;
 
 import by.shakhau.ps.auth.mapper.UserCredentialMapper;
+import by.shakhau.ps.auth.messaging.mapper.UserEventMapper;
+import by.shakhau.ps.auth.messaging.producer.RegisteredUserCredentialsProducer;
 import by.shakhau.ps.auth.model.UserCredential;
 import by.shakhau.ps.auth.model.UserShortCredential;
 import by.shakhau.ps.auth.repository.UserCredentialRepository;
 import by.shakhau.ps.auth.repository.UserShortCredentialRepository;
 import by.shakhau.ps.auth.service.UserCredentialService;
 import by.shakhau.ps.auth.service.UserRoleService;
-import by.shakhau.ps.auth.service.model.UserInfo;
+import by.shakhau.ps.core.service.model.UserInfo;
 import by.shakhau.ps.auth.util.PasswordUtil;
 import by.shakhau.ps.core.service.exception.ResourceForbiddenException;
 import by.shakhau.ps.core.service.exception.ResourceNotFoundException;
@@ -27,8 +29,10 @@ public class UserCredentialServiceImpl implements UserCredentialService {
     private final PasswordEncoder passwordEncoder;
     private final UserRoleService userRoleService;
     private final UserCredentialMapper mapper;
+    private final UserEventMapper userEventMapper;
     private final UserCredentialRepository repository;
     private final UserShortCredentialRepository shortRepository;
+    private final RegisteredUserCredentialsProducer registeredUserCredentialsProducer;
 
     @Override
     public UserShortCredential findByEmail(String email) {
@@ -39,6 +43,11 @@ public class UserCredentialServiceImpl implements UserCredentialService {
     public UserCredential findByUserId(UUID userId) {
         return repository.findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("User ID %s not found".formatted(userId)));
+    }
+
+    @Override
+    public boolean existsByUserId(UUID userId) {
+        return repository.existsByUserId(userId);
     }
 
     @Transactional
@@ -64,6 +73,13 @@ public class UserCredentialServiceImpl implements UserCredentialService {
         }
 
         userRoleService.addUserRole(userId, role);
+    }
+
+    @Transactional
+    @Override
+    public void registerExternalUser(UserInfo userInfo, String role) {
+        registerUser(userInfo, role);
+        registeredUserCredentialsProducer.send(userEventMapper.toUserCreatedEvent(userInfo, role));
     }
 
     @Transactional

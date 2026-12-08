@@ -11,6 +11,8 @@ import java.util.UUID;
 
 public interface UserCredentialRepository extends JpaRepository<UserCredential, UUID> {
 
+    boolean existsByUserId(UUID userId);
+
     @Query("""
             UPDATE UserCredential uc SET uc.passwordHash = :passwordHash, uc.passwordActive = TRUE 
             WHERE uc.userId = :userId

@@ -7,7 +7,7 @@ import by.shakhau.ps.auth.model.UserShortCredential;
 import by.shakhau.ps.auth.repository.UserCredentialRepository;
 import by.shakhau.ps.auth.repository.UserShortCredentialRepository;
 import by.shakhau.ps.auth.service.UserRoleService;
-import by.shakhau.ps.auth.service.model.UserInfo;
+import by.shakhau.ps.core.service.model.UserInfo;
 import by.shakhau.ps.core.service.exception.ResourceForbiddenException;
 import by.shakhau.ps.core.service.exception.ResourceNotFoundException;
 import org.junit.jupiter.api.Test;

@@ -1,6 +1,6 @@
-package by.shakhau.ps.auth.service.model;
+package by.shakhau.ps.core.service.model;
 
-import by.shakhau.ps.auth.model.Password;
+import by.shakhau.ps.core.model.Password;
 import lombok.Getter;
 import lombok.Setter;
 

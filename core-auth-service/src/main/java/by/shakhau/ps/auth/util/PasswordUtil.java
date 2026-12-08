@@ -1,6 +1,6 @@
 package by.shakhau.ps.auth.util;
 
-import by.shakhau.ps.auth.model.Password;
+import by.shakhau.ps.core.model.Password;
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
 

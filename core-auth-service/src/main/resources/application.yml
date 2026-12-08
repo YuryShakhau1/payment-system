@@ -28,7 +28,8 @@ spring:
       authDomain: ${JWT_AUTH_DOMAIN}
 
     key-cloak:
-      key-cloak-domain: ${AUTH_KEY_CLOAK_HOSTNAME}
+      internal-domain: ${AUTH_KEY_CLOAK_SERVICE_URL}
+      public-domain: ${AUTH_KEY_CLOAK_HOSTNAME}
       client-id: shop-ui
 
   kafka:

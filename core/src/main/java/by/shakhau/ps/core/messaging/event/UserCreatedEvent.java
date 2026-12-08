@@ -9,6 +9,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+import java.time.LocalDate;
 import java.util.UUID;
 
 @AllArgsConstructor
@@ -21,6 +22,7 @@ public class UserCreatedEvent {
     private String firstName;
     private String lastName;
     private String email;
+    private LocalDate birthDate;
 
     @JsonDeserialize(using = SafePasswordDeserializer.class)
     @JsonSerialize(using = SafePasswordSerializer.class)
