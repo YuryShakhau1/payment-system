@@ -9,6 +9,7 @@ import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
+import java.nio.charset.StandardCharsets;
 import java.security.KeyFactory;
 import java.security.PublicKey;
 import java.security.spec.X509EncodedKeySpec;
@@ -59,7 +60,9 @@ public class JwtService {
             UUID userId = UUID.fromString(jwt.getSubject());
 
             String sid = jwt.getClaimAsString("sid");
-            UUID sessionId = StringUtils.hasText(sid) ? UUID.fromString(sid) : UUID.randomUUID();
+            UUID sessionId = StringUtils.hasText(sid)
+                    ? UUID.nameUUIDFromBytes(sid.getBytes(StandardCharsets.UTF_8))
+                    : UUID.randomUUID();
 
             List<String> roles = extractKeycloakRoles(jwt);
             return new TokenPayload(userId, sessionId, roles);
