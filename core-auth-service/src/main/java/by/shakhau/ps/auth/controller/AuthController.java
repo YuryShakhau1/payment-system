@@ -11,6 +11,7 @@ import by.shakhau.ps.auth.service.RefreshTokenService;
 import by.shakhau.ps.auth.service.UserCredentialService;
 import by.shakhau.ps.auth.service.impl.JwtService;
 import by.shakhau.ps.auth.service.impl.JwtService.TokenInfo;
+import by.shakhau.ps.auth.service.impl.ServerSessionService;
 import by.shakhau.ps.auth.util.PasswordUtil;
 import by.shakhau.ps.core.component.JwtParser;
 import by.shakhau.ps.core.controller.exception.UnauthorizedException;
@@ -31,6 +32,7 @@ import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
+import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.CookieValue;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -39,6 +41,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientResponseException;
 
+import java.time.Duration;
 import java.time.LocalDate;
 import java.util.Comparator;
 import java.util.Date;
@@ -53,6 +56,7 @@ import static org.springframework.http.MediaType.APPLICATION_JSON_VALUE;
 @AllArgsConstructor
 public class AuthController {
 
+    public static final String SESSION_ID = "session_id";
     public static final String ACCESS_TOKEN_COOKIE = "accessToken";
     public static final String REFRESH_TOKEN_COOKIE = "refreshToken";
 
@@ -67,6 +71,7 @@ public class AuthController {
     private final JwtService jwtService;
     private final RefreshTokenService refreshTokenService;
     private final UserCredentialService userCredentialService;
+    private final ServerSessionService serverSessionService;
 
     @PostMapping(value = "/login", consumes = APPLICATION_JSON_VALUE)
     public ResponseEntity<Void> login(@Valid @RequestBody LoginRequest request) {
@@ -99,9 +104,20 @@ public class AuthController {
 
     @PostMapping("/token/refresh")
     public ResponseEntity<Void> refreshToken(
-            @CookieValue(name = REFRESH_TOKEN_COOKIE) String refreshToken) {
+            @CookieValue(name = SESSION_ID, required = false) String serverSessionId,
+            @CookieValue(name = REFRESH_TOKEN_COOKIE, required = false) String cookieRefreshToken) {
+
+        String refreshToken = StringUtils.hasText(serverSessionId)
+                ? serverSessionService.getRefreshToken(serverSessionId)
+                .orElseThrow(() -> new UnauthorizedException("Server session expired or not found"))
+                : cookieRefreshToken;
+
+        if (!StringUtils.hasText(refreshToken)) {
+            throw new UnauthorizedException("Refresh token is missing");
+        }
+
         if (jwtParser.isKeycloakToken(refreshToken)) {
-            return refreshKeycloakToken(refreshToken);
+            return refreshKeycloakToken(refreshToken, serverSessionId);
         }
 
         if (!jwtService.isTokenValid(refreshToken)) {
@@ -146,19 +162,53 @@ public class AuthController {
 
         KeycloakTokenResponse tokens = requestKeycloakTokens(formData);
         registerIfNotExists(tokens.accessToken());
+
+        if (request.isServerSession()) {
+            return buildSessionResponse(tokens.accessToken(), tokens.refreshToken());
+        }
         return buildTokenResponse(tokens.accessToken(), tokens.refreshToken());
     }
 
     @PostMapping("/logout")
-    public ResponseEntity<Void> logout(@AuthenticationPrincipal UserPrincipal principal) {
-        refreshTokenService.deleteByUserIdAndSessionId(principal.getId(), principal.getSessionId());
+    public ResponseEntity<Void> logout(
+            @AuthenticationPrincipal UserPrincipal principal,
+            @CookieValue(name = SESSION_ID, required = false) String serverSessionId) {
+        UUID userId = principal.getId();
+
+        if (StringUtils.hasText(serverSessionId)) {
+            serverSessionService.deleteSession(userId, serverSessionId);
+        }
+
+        refreshTokenService.deleteByUserIdAndSessionId(userId, principal.getSessionId());
         return buildLogoutResponse();
     }
 
     @PostMapping("/logout/all")
     public ResponseEntity<Void> logoutAll(@AuthenticationPrincipal UserPrincipal principal) {
+        serverSessionService.deleteAllUserSessions(principal.getId());
         refreshTokenService.deleteByUserId(principal.getId());
         return buildLogoutResponse();
+    }
+
+    private ResponseEntity<Void> buildSessionResponse(String accessToken, String refreshToken) {
+        String sessionId = serverSessionService.createSession(accessToken, refreshToken);
+
+        ResponseCookie sessionCookie = ResponseCookie.from(SESSION_ID, sessionId)
+                .httpOnly(true)
+                .secure(true)
+                .path("/")
+                .maxAge(Duration.ofHours(24))
+                .sameSite("Lax")
+                .build();
+
+        ResponseCookie clearAccess = ResponseCookie.from(ACCESS_TOKEN_COOKIE, "").maxAge(0).path("/").build();
+        ResponseCookie clearRefresh = ResponseCookie.from(REFRESH_TOKEN_COOKIE, "").maxAge(0).path("/").build();
+
+        return ResponseEntity.ok()
+                .header(HttpHeaders.SET_COOKIE, sessionCookie.toString())
+                .header(HttpHeaders.SET_COOKIE, clearAccess.toString())
+                .header(HttpHeaders.SET_COOKIE, clearRefresh.toString())
+                .build();
     }
 
     private void registerIfNotExists(String accessToken) {
@@ -207,7 +257,7 @@ public class AuthController {
         }
     }
 
-    private ResponseEntity<Void> refreshKeycloakToken(String refreshToken) {
+    private ResponseEntity<Void> refreshKeycloakToken(String refreshToken, String serverSessionId) {
         MultiValueMap<String, String> formData = new LinkedMultiValueMap<>();
         formData.add("grant_type", "refresh_token");
         formData.add("client_id", keyCloakProps.getClientId());
@@ -226,6 +276,11 @@ public class AuthController {
                 throw new UnauthorizedException("Failed to refresh Keycloak tokens");
             }
 
+            if (StringUtils.hasText(serverSessionId)) {
+                serverSessionService.saveSession(serverSessionId, tokens.accessToken(), tokens.refreshToken());
+                return ResponseEntity.ok().build();
+            }
+
             return buildTokenResponse(tokens.accessToken(), tokens.refreshToken());
         } catch (RestClientResponseException ex) {
             throw new UnauthorizedException("Keycloak refresh token is invalid or expired");
@@ -237,15 +292,13 @@ public class AuthController {
                 ACCESS_TOKEN_COOKIE,
                 accessToken,
                 ACCESS_TOKEN_PATH,
-                securityProps.getAccessExpiration()
-        );
+                securityProps.getAccessExpiration());
 
         ResponseCookie refreshTokenCookie = createAuthCookie(
                 REFRESH_TOKEN_COOKIE,
                 refreshToken,
                 REFRESH_TOKEN_PATH,
-                securityProps.getRefreshExpiration()
-        );
+                securityProps.getRefreshExpiration());
 
         return ResponseEntity.noContent()
                 .header(HttpHeaders.SET_COOKIE, accessTokenCookie.toString())
@@ -258,15 +311,13 @@ public class AuthController {
                 ACCESS_TOKEN_COOKIE,
                 "",
                 ACCESS_TOKEN_PATH,
-                0L
-        );
+                0L);
 
         ResponseCookie deletedRefreshTokenCookie = createAuthCookie(
                 REFRESH_TOKEN_COOKIE,
                 "",
                 REFRESH_TOKEN_PATH,
-                0L
-        );
+                0L);
 
         return ResponseEntity.noContent()
                 .header(HttpHeaders.SET_COOKIE, deletedAccessTokenCookie.toString())

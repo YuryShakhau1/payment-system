@@ -2,6 +2,7 @@ package by.shakhau.ps.gateway.controller;
 
 import by.shakhau.ps.core.service.model.TokenPayload;
 import by.shakhau.ps.gateway.service.JwtService;
+import by.shakhau.ps.gateway.service.ReactiveSessionService;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import org.springframework.http.HttpCookie;
@@ -33,6 +34,7 @@ public class JwtAuthenticationFilter implements WebFilter {
     private static final String ROLES_HEADER = "X-Roles";
 
     private final JwtService jwtService;
+    private final ReactiveSessionService reactiveSessionService;
 
     @AllArgsConstructor
     @Getter
@@ -59,7 +61,21 @@ public class JwtAuthenticationFilter implements WebFilter {
 
     @Override
     public Mono<Void> filter(ServerWebExchange exchange, WebFilterChain chain) {
-        String token = extractAccessTokenFromCookie(exchange.getRequest());
+        return resolveAccessToken(exchange.getRequest())
+                .defaultIfEmpty("")
+                .flatMap(token -> authenticateAndProceed(exchange, chain, token));
+    }
+
+    private Mono<String> resolveAccessToken(ServerHttpRequest request) {
+        HttpCookie sessionCookie = request.getCookies().getFirst("session_id");
+        if (sessionCookie != null && StringUtils.hasText(sessionCookie.getValue())) {
+            return reactiveSessionService.getAccessToken(sessionCookie.getValue());
+        }
+
+        return Mono.justOrEmpty(extractAccessTokenFromCookie(request));
+    }
+
+    private Mono<Void> authenticateAndProceed(ServerWebExchange exchange, WebFilterChain chain, String token) {
         TokenPayload payload = StringUtils.hasText(token) ? jwtService.validateAndParse(token) : null;
 
         if (payload == null || payload.roles() == null || payload.roles().isEmpty()) {

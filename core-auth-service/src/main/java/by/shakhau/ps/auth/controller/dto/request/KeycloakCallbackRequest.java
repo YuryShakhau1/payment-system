@@ -10,5 +10,11 @@ public record KeycloakCallbackRequest(
         String codeVerifier,
 
         @NotBlank(message = "Redirect URI must not be blank")
-        String redirectUri
-) {}
+        String redirectUri,
+
+        String mode
+) {
+        public boolean isServerSession() {
+                return "session".equalsIgnoreCase(mode);
+        }
+}
