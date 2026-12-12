@@ -26,11 +26,6 @@ public class PasswordUtil {
         password.setPassword(null);
     }
 
-    public static void clearPassword(Password request, StringBuilder password) {
-        clearPassword(request);
-        clearPassword(password);
-    }
-
     private static char[] toCharArray(StringBuilder password) {
         char[] pass = new char[password.length()];
         password.getChars(0, password.length(), pass, 0);

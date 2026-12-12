@@ -55,7 +55,7 @@ public class UserCredentialServiceImpl implements UserCredentialService {
     public void registerUser(UserInfo userInfo, String role) {
         UserCredential userCredential = mapper.toUserCredential(true, userInfo);
         userCredential.setPasswordHash(passwordEncoder.encode(userInfo.getPassword()));
-        PasswordUtil.clearPassword(userInfo, userInfo.getPassword());
+        PasswordUtil.clearPassword(userInfo);
 
         UUID userId = userInfo.getUserId();
         if (userId != null) {

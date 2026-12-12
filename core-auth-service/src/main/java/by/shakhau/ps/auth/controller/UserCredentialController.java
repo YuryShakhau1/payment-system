@@ -59,9 +59,9 @@ public class UserCredentialController {
         request.setRepeatNewPassword(null);
 
         UserShortCredential userCredential = service.findByEmail(request.getEmail());
-        var password = new StringBuilder().append(request.getPassword());
+        var password = request.getPassword();
         if (userCredential == null || !passwordEncoder.matches(password, userCredential.getPasswordHash())) {
-            PasswordUtil.clearPassword(request, password);
+            PasswordUtil.clearPassword(request);
             throw new ResourceForbiddenException("Wrong email or password");
         }
 

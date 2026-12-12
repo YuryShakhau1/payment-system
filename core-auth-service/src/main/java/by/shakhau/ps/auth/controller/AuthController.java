@@ -75,23 +75,22 @@ public class AuthController {
 
     @PostMapping(value = "/login", consumes = APPLICATION_JSON_VALUE)
     public ResponseEntity<Void> login(@Valid @RequestBody LoginRequest request) {
-        request.setEmail(request.getEmail().toLowerCase());
-        UserShortCredential userCredential = userCredentialService.findByEmail(request.getEmail());
+        UserShortCredential userCredential = userCredentialService.findByEmail(request.getEmail().toLowerCase());
 
-        var password = new StringBuilder().append(request.getPassword());
+        var password = request.getPassword();
         if (userCredential == null || !passwordEncoder.matches(password, userCredential.getPasswordHash())) {
-            PasswordUtil.clearPassword(request, password);
+            PasswordUtil.clearPassword(request);
             throw new UnauthorizedException("Wrong email or password");
         }
 
         if (!userCredential.getPasswordActive()) {
-            PasswordUtil.clearPassword(request, password);
+            PasswordUtil.clearPassword(request);
             throw new ResourceForbiddenException(
                     "Password is not active. Change password first. Use POST /auth/users/change-password");
         }
 
         UUID userId = userCredential.getUserId();
-        PasswordUtil.clearPassword(request, password);
+        PasswordUtil.clearPassword(request);
 
         TokenInfo accessToken = jwtService.generateAccessToken(userId);
         String refreshToken = jwtService.generateRefreshToken(userId, accessToken.getSessionId());

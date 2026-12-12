@@ -84,6 +84,22 @@ class RoleServiceImplTest {
     }
 
     @Test
+    void findByUserId_whenRolesExist_shouldReturnRoles() {
+        // given
+        UUID userId = UUID.randomUUID();
+        List<Role> roles = List.of(new Role(1L, "ROLE_USER"));
+        when(repository.findByUserId(userId)).thenReturn(roles);
+
+        // when
+        List<Role> result = service.findByUserId(userId);
+
+        // then
+        assertEquals(roles, result);
+        verify(repository).findByUserId(userId);
+        verifyNoMoreInteractions(repository);
+    }
+
+    @Test
     void shouldThrowResourceNotFoundExceptionWhenRoleDoesNotExist() {
         String roleName = "ROLE_UNKNOWN";
 
