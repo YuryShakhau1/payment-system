@@ -2,36 +2,45 @@ package by.shakhau.ps.auth.service.impl;
 
 import by.shakhau.ps.auth.mapper.UserCredentialMapper;
 import by.shakhau.ps.auth.messaging.mapper.UserEventMapper;
+import by.shakhau.ps.auth.messaging.producer.RegisteredUserCredentialsProducer;
 import by.shakhau.ps.auth.model.UserCredential;
 import by.shakhau.ps.auth.model.UserShortCredential;
 import by.shakhau.ps.auth.repository.UserCredentialRepository;
 import by.shakhau.ps.auth.repository.UserShortCredentialRepository;
 import by.shakhau.ps.auth.service.UserRoleService;
+import by.shakhau.ps.core.messaging.event.UserCreatedEvent;
 import by.shakhau.ps.core.service.model.UserInfo;
+import by.shakhau.ps.core.service.exception.KafkaConnectionException;
 import by.shakhau.ps.core.service.exception.ResourceForbiddenException;
 import by.shakhau.ps.core.service.exception.ResourceNotFoundException;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.mockito.junit.jupiter.MockitoSettings;
+import org.mockito.quality.Strictness;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.any;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
+@MockitoSettings(strictness = Strictness.LENIENT)
 class UserCredentialServiceImplTest {
 
     @Mock
@@ -51,6 +60,9 @@ class UserCredentialServiceImplTest {
 
     @Mock
     private UserShortCredentialRepository shortRepository;
+
+    @Mock
+    private RegisteredUserCredentialsProducer registeredUserCredentialsProducer;
 
     @InjectMocks
     private UserCredentialServiceImpl service;
@@ -231,6 +243,96 @@ class UserCredentialServiceImplTest {
         service.updateActive(userId, true);
 
         verify(repository).updateActive(userId, true);
+    }
+
+    @Test
+    @DisplayName("Регистрация внешнего пользователя: регистрирует учётные данные и отправляет событие")
+    void registerExternalUser_whenUserRegistered_shouldRegisterAndSendEvent() {
+        // given
+        UUID userId = UUID.randomUUID();
+        UserInfo userInfo = createUserInfo(userId);
+        UserCredential credential = createCredential();
+        UserCreatedEvent createdEvent = new UserCreatedEvent();
+        when(mapper.toUserCredential(true, userInfo)).thenReturn(credential);
+        when(passwordEncoder.encode(any(StringBuilder.class))).thenReturn("hash");
+        when(repository.existsById(userId)).thenReturn(false);
+        when(userEventMapper.toUserCreatedEvent(userInfo, "ROLE_USER")).thenReturn(createdEvent);
+
+        // when
+        service.registerExternalUser(userInfo, "ROLE_USER");
+
+        // then
+        verify(repository).insertIfDoesNotExist(credential);
+        verify(registeredUserCredentialsProducer).send(createdEvent);
+    }
+
+    @Test
+    @DisplayName("Регистрация внешнего пользователя: пробрасывает ошибку отправки события в Kafka")
+    void registerExternalUser_whenProducerFails_shouldPropagateException() {
+        // given
+        UUID userId = UUID.randomUUID();
+        UserInfo userInfo = createUserInfo(userId);
+        UserCredential credential = createCredential();
+        when(mapper.toUserCredential(true, userInfo)).thenReturn(credential);
+        when(passwordEncoder.encode(any(StringBuilder.class))).thenReturn("hash");
+        when(repository.existsById(userId)).thenReturn(false);
+        doThrow(new KafkaConnectionException("kafka is down", new RuntimeException()))
+                .when(registeredUserCredentialsProducer).send(any());
+
+        // when
+        assertThatThrownBy(() -> service.registerExternalUser(userInfo, "ROLE_USER"))
+                .isInstanceOf(KafkaConnectionException.class)
+                .hasMessage("kafka is down");
+
+        // then
+        verify(repository).insertIfDoesNotExist(credential);
+    }
+
+    @Test
+    @DisplayName("Смена активности: обновляет статус сразу для нескольких пользователей")
+    void updateActive_whenCollectionProvided_shouldUpdateAllUsers() {
+        // given
+        List<UUID> userIds = List.of(UUID.randomUUID(), UUID.randomUUID());
+
+        // when
+        service.updateActive(userIds, false);
+
+        // then
+        verify(repository).updateAllActive(userIds, false);
+        verify(repository, never()).updateActive(any(), any());
+    }
+
+    @Test
+    @DisplayName("Обновление пользователей: сохраняет все учётные записи из коллекции")
+    void update_whenMultipleUsersProvided_shouldSaveAllCredentials() {
+        // given
+        UUID firstUserId = UUID.randomUUID();
+        UUID secondUserId = UUID.randomUUID();
+        UserInfo firstUserInfo = createUserInfo(firstUserId);
+        UserInfo secondUserInfo = createUserInfo(secondUserId);
+        UserCredential firstCredential = createCredential();
+        UserCredential secondCredential = createCredential();
+        when(repository.findById(firstUserId)).thenReturn(Optional.of(firstCredential));
+        when(repository.findById(secondUserId)).thenReturn(Optional.of(secondCredential));
+
+        // when
+        service.update(List.of(firstUserInfo, secondUserInfo));
+
+        // then
+        verify(mapper).updateUserCredential(firstUserInfo, firstCredential);
+        verify(mapper).updateUserCredential(secondUserInfo, secondCredential);
+        verify(repository).saveAll(List.of(firstCredential, secondCredential));
+    }
+
+    @Test
+    @DisplayName("Обновление пользователей: при пустой коллекции сохраняет пустой список")
+    void update_whenEmptyCollection_shouldSaveEmptyList() {
+        // when
+        service.update(List.of());
+
+        // then
+        verify(repository).saveAll(List.of());
+        verifyNoInteractions(mapper);
     }
 
     private UserInfo createUserInfo(UUID userId) {

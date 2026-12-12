@@ -5,6 +5,7 @@ import by.shakhau.ps.auth.service.UserRoleService;
 import by.shakhau.ps.auth.service.impl.JwtService;
 import io.jsonwebtoken.Claims;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
@@ -18,6 +19,9 @@ import java.util.Base64;
 import java.util.List;
 import java.util.UUID;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -173,5 +177,58 @@ class JwtServiceTest {
         assertTrue(secondJwtService.isTokenValid(tokenFromFirstService.getToken()));
         Claims claims = secondJwtService.getClaims(tokenFromFirstService.getToken());
         assertEquals(userId.toString(), claims.getSubject());
+    }
+
+    @Test
+    @DisplayName("Access-токен: использует переданный sessionId")
+    void generateAccessToken_whenExplicitSessionIdProvided_shouldUseIt() {
+        // given
+        UUID userId = UUID.randomUUID();
+        String sessionId = UUID.randomUUID().toString();
+        when(userRoleService.findUserRoleNames(userId)).thenReturn(List.of("ROLE_USER"));
+
+        // when
+        by.shakhau.ps.auth.service.impl.JwtService.TokenInfo token =
+                jwtService.generateAccessToken(userId, sessionId);
+
+        // then
+        assertThat(token.getSessionId()).isEqualTo(sessionId);
+        Claims claims = jwtService.getClaims(token.getToken());
+        assertThat(claims.get("session_id")).isEqualTo(sessionId);
+    }
+
+    @Test
+    @DisplayName("Access-токен: генерирует случайный sessionId, если он не передан")
+    void generateAccessToken_whenSessionIdIsNull_shouldGenerateRandomSessionId() {
+        // given
+        UUID userId = UUID.randomUUID();
+        when(userRoleService.findUserRoleNames(userId)).thenReturn(List.of("ROLE_USER"));
+
+        // when
+        by.shakhau.ps.auth.service.impl.JwtService.TokenInfo token =
+                jwtService.generateAccessToken(userId, null);
+
+        // then
+        assertThatCode(() -> UUID.fromString(token.getSessionId())).doesNotThrowAnyException();
+        Claims claims = jwtService.getClaims(token.getToken());
+        assertThat(claims.get("session_id")).isEqualTo(token.getSessionId());
+    }
+
+    @Test
+    @DisplayName("Конструктор: выбрасывает IllegalStateException при невалидном секретном ключе")
+    void constructor_whenSecretIsNotValidBase64_shouldThrowIllegalStateException() {
+        // given
+        SecurityProps invalidProps = mock(SecurityProps.class);
+        when(invalidProps.getSecret()).thenReturn("not-a-valid-base64");
+        when(invalidProps.getAccessExpiration()).thenReturn(ACCESS_EXPIRATION);
+        when(invalidProps.getRefreshExpiration()).thenReturn(REFRESH_EXPIRATION);
+
+        // when
+        assertThatThrownBy(() -> new by.shakhau.ps.auth.service.impl.JwtService(invalidProps, userRoleService))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessage("Couldn't create key pair by Base64 string");
+
+        // then
+        assertThat(userRoleService).isNotNull();
     }
 }

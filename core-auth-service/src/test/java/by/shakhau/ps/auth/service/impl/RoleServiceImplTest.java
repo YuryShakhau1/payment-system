@@ -3,6 +3,7 @@ package by.shakhau.ps.auth.service.impl;
 import by.shakhau.ps.auth.model.Role;
 import by.shakhau.ps.auth.repository.RoleRepository;
 import by.shakhau.ps.core.service.exception.ResourceNotFoundException;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -84,6 +85,24 @@ class RoleServiceImplTest {
     }
 
     @Test
+    @DisplayName("Роли пользователя: возвращает роли из репозитория по userId")
+    void findByUserId_whenRolesExist_shouldReturnRoles() {
+        // given
+        UUID userId = UUID.randomUUID();
+        List<Role> roles = List.of(new Role(1L, "ROLE_USER"));
+        when(repository.findByUserId(userId)).thenReturn(roles);
+
+        // when
+        List<Role> result = service.findByUserId(userId);
+
+        // then
+        assertEquals(roles, result);
+        verify(repository).findByUserId(userId);
+        verifyNoMoreInteractions(repository);
+    }
+
+    @Test
+    @DisplayName("Поиск роли по имени: выбрасывает ResourceNotFoundException, если роль не найдена")
     void shouldThrowResourceNotFoundExceptionWhenRoleDoesNotExist() {
         String roleName = "ROLE_UNKNOWN";
 
