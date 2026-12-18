@@ -6,6 +6,13 @@ on:
       - main
       - dev
       - 'feat**'
+    paths:
+      - 'fake-bank/**'
+      - 'core/**'
+      - 'core-web/**'
+      - 'build.gradle'
+      - 'settings.gradle'
+      - '.github/workflows/fake-bank-ci.yml'
 
 jobs:
   build-test-analysis:

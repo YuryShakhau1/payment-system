@@ -20,7 +20,7 @@ public class CreatedUserCredentialsConsumer {
     private final UserService userService;
     private final UserCreationFailedProducer userCreationFailedProducer;
 
-    @KafkaListener(topics = TOPIC, groupId = "auth-service")
+    @KafkaListener(topics = TOPIC, groupId = "user-service")
     public void consume(List<UserCredentialsCreatedEvent> events, Acknowledgment ack) {
         for (UserCredentialsCreatedEvent event : events) {
             if (!userService.existsById(event.getUserId())) {
@@ -28,8 +28,7 @@ public class CreatedUserCredentialsConsumer {
                     userCreationFailedProducer.send(new UserCreationFailedEvent(event.getUserId()));
                 }
 
-                ack.acknowledge();
-                return;
+                continue;
             }
 
             userService.updateActiveStatus(event.getUserId(), event.isCreated());

@@ -13,8 +13,7 @@ class RoleControllerIT extends AbstractIntegrationTest {
 
     @Test
     void shouldReturnAllRoles() throws Exception {
-        mockMvc.perform(get("/auth/roles")
-                        .header(HttpHeaders.AUTHORIZATION, "Bearer access-token"))
+        mockMvc.perform(get("/auth/roles"))
                 .andExpect(status().isOk())
                 .andExpect(content().contentType(MediaType.APPLICATION_JSON))
                 .andExpect(jsonPath("$.roleNames").isArray())

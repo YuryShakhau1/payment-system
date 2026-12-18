@@ -42,6 +42,8 @@ class AuthControllerIT extends AbstractIntegrationTest {
                 new TokenInfo("access-token", UUID.randomUUID().toString()));
         when(jwtService.generateRefreshToken(eq(user.getUserId()), any()))
                 .thenReturn("refresh-token");
+        when(securityProps.getAccessExpiration()).thenReturn(30L);
+        when(securityProps.getRefreshExpiration()).thenReturn(60L);
 
         LoginRequest request = new LoginRequest(
                 user.getEmail(),
@@ -50,14 +52,19 @@ class AuthControllerIT extends AbstractIntegrationTest {
         mockMvc.perform(post("/auth/login")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
-                .andExpect(status().isOk())
-                .andExpect(cookie().exists("refreshToken"))
+                .andExpect(status().isNoContent())
+
+                .andExpect(cookie().value("accessToken", "access-token"))
+                .andExpect(cookie().httpOnly("accessToken", true))
+                .andExpect(cookie().secure("accessToken", true))
+                .andExpect(cookie().path("accessToken", "/"))
+                .andExpect(cookie().maxAge("accessToken", (int) securityProps.getAccessExpiration()))
+
+                .andExpect(cookie().value("refreshToken", "refresh-token"))
                 .andExpect(cookie().httpOnly("refreshToken", true))
                 .andExpect(cookie().secure("refreshToken", true))
                 .andExpect(cookie().path("refreshToken", "/auth/token/refresh"))
-                .andExpect(cookie().maxAge("refreshToken", (int) securityProps.getRefreshExpiration() * 1000 + 60 * 1000))
-
-                .andExpect(jsonPath("$.accessToken").value("access-token"));
+                .andExpect(cookie().maxAge("refreshToken", (int) securityProps.getRefreshExpiration()));
 
         verify(refreshTokenService).save(user.getUserId(), "refresh-token");
     }
@@ -86,6 +93,9 @@ class AuthControllerIT extends AbstractIntegrationTest {
 
         when(jwtService.isTokenValid("refresh-token")).thenReturn(true);
 
+        when(securityProps.getAccessExpiration()).thenReturn(30L);
+        when(securityProps.getRefreshExpiration()).thenReturn(60L);
+
         when(refreshTokenService.findTokenHashByUserIdAndSessionId(userId, sessionId))
                 .thenReturn(DigestUtils.sha256Hex("refresh-token"));
         when(jwtService.generateAccessToken(userId, sessionId.toString())).thenReturn(
@@ -95,15 +105,19 @@ class AuthControllerIT extends AbstractIntegrationTest {
         mockMvc.perform(post("/auth/token/refresh")
                         .contentType(MediaType.APPLICATION_JSON)
                         .cookie(new Cookie("refreshToken", "refresh-token")))
-                .andExpect(status().isOk())
+                .andExpect(status().isNoContent())
 
-                .andExpect(cookie().exists("refreshToken"))
+                .andExpect(cookie().value("accessToken", "new-access"))
+                .andExpect(cookie().httpOnly("accessToken", true))
+                .andExpect(cookie().secure("accessToken", true))
+                .andExpect(cookie().path("accessToken", "/"))
+                .andExpect(cookie().maxAge("accessToken", (int) securityProps.getAccessExpiration()))
+
+                .andExpect(cookie().value("refreshToken", "new-refresh"))
                 .andExpect(cookie().httpOnly("refreshToken", true))
                 .andExpect(cookie().secure("refreshToken", true))
                 .andExpect(cookie().path("refreshToken", "/auth/token/refresh"))
-                .andExpect(cookie().maxAge("refreshToken", (int) securityProps.getRefreshExpiration() * 1000 + 60 * 1000))
-
-                .andExpect(jsonPath("$.accessToken").value("new-access"));
+                .andExpect(cookie().maxAge("refreshToken", (int) securityProps.getRefreshExpiration()));
 
         verify(refreshTokenService)
                 .updateToken(userId, sessionId, "new-refresh");
@@ -118,7 +132,11 @@ class AuthControllerIT extends AbstractIntegrationTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .header(USER_ID_HEADER, userId)
                         .header(SESSION_ID_HEADER, sessionId))
-                .andExpect(status().isNoContent());
+                .andExpect(status().isNoContent())
+                .andExpect(cookie().value("accessToken", ""))
+                .andExpect(cookie().maxAge("accessToken", 0))
+                .andExpect(cookie().value("refreshToken", ""))
+                .andExpect(cookie().maxAge("refreshToken", 0));
 
         verify(refreshTokenService).deleteByUserIdAndSessionId(userId, sessionId);
     }
@@ -131,7 +149,11 @@ class AuthControllerIT extends AbstractIntegrationTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .header(USER_ID_HEADER, userId)
                         .header(SESSION_ID_HEADER, SESSION_ID))
-                .andExpect(status().isNoContent());
+                .andExpect(status().isNoContent())
+                .andExpect(cookie().value("accessToken", ""))
+                .andExpect(cookie().maxAge("accessToken", 0))
+                .andExpect(cookie().value("refreshToken", ""))
+                .andExpect(cookie().maxAge("refreshToken", 0));
 
         verify(refreshTokenService).deleteByUserId(userId);
     }

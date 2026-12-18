@@ -13,7 +13,7 @@ import by.shakhau.ps.auth.repository.UserCredentialRepository;
 import by.shakhau.ps.auth.service.UserCredentialService;
 import by.shakhau.ps.auth.service.UserRoleService;
 import by.shakhau.ps.auth.service.impl.JwtService;
-import by.shakhau.ps.auth.service.model.UserInfo;
+import by.shakhau.ps.core.service.model.UserInfo;
 import io.jsonwebtoken.Claims;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;

@@ -2,7 +2,7 @@ package by.shakhau.ps.auth.mapper;
 
 import by.shakhau.ps.auth.controller.dto.response.UserResponse;
 import by.shakhau.ps.auth.model.UserCredential;
-import by.shakhau.ps.auth.service.model.UserInfo;
+import by.shakhau.ps.core.service.model.UserInfo;
 import org.mapstruct.BeanMapping;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;

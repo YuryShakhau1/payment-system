@@ -1,6 +1,6 @@
 package by.shakhau.ps.auth.util;
 
-import by.shakhau.ps.auth.model.Password;
+import by.shakhau.ps.core.model.Password;
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
 
@@ -24,11 +24,6 @@ public class PasswordUtil {
     public static void clearPassword(Password password) {
         clearPassword(password.getPassword());
         password.setPassword(null);
-    }
-
-    public static void clearPassword(Password request, StringBuilder password) {
-        clearPassword(request);
-        clearPassword(password);
     }
 
     private static char[] toCharArray(StringBuilder password) {

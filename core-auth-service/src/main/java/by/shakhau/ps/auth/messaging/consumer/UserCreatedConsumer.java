@@ -4,7 +4,7 @@ import by.shakhau.ps.core.messaging.event.UserCreatedEvent;
 import by.shakhau.ps.auth.messaging.mapper.UserEventMapper;
 import by.shakhau.ps.auth.messaging.producer.CreatedUserCredentialsProducer;
 import by.shakhau.ps.auth.service.UserCredentialService;
-import by.shakhau.ps.auth.service.model.UserInfo;
+import by.shakhau.ps.core.service.model.UserInfo;
 import by.shakhau.ps.core.messaging.event.UserCredentialsCreatedEvent;
 import lombok.AllArgsConstructor;
 import org.springframework.kafka.annotation.KafkaListener;

@@ -22,15 +22,27 @@ spring:
     change-log: classpath:/db/changelog/db.changelog-master.yml
     enabled: true
 
-  jwt:
-    secret: ${PRIVATE_KEY}
-    access-expiration: 900
-    refresh-expiration: 86400
-    max-session-count: 5
-    prod: false
+  security:
+    oauth2:
+      resource-server:
+        jwt:
+          issuer-uri: ${AUTH_KEY_CLOAK_HOSTNAME:http://localhost:8086}/realms/shop-app
+          jwk-set-uri: ${AUTH_KEY_CLOAK_SERVICE_URL:http://localhost:8086}/realms/shop-app/protocol/openid-connect/certs
+
+    jwt:
+      secret: ${PRIVATE_KEY:test-private-key}
+      access-expiration: 900
+      refresh-expiration: 86400
+      max-session-count: 5
+      authDomain: ${JWT_AUTH_DOMAIN:localhost}
+
+    key-cloak:
+      internal-domain: ${AUTH_KEY_CLOAK_SERVICE_URL:http://keycloak-service:8086}
+      public-domain: ${AUTH_KEY_CLOAK_HOSTNAME:http://localhost:8100}
+      client-id: shop-ui
 
   kafka:
-    bootstrap-servers: ${KAFKA_HOST_PORT}
+    bootstrap-servers: ${KAFKA_HOST_PORT:localhost:9092}
     producer:
       key-serializer: org.apache.kafka.common.serialization.StringSerializer
       value-serializer: org.springframework.kafka.support.serializer.JsonSerializer

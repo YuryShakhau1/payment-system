@@ -7,7 +7,7 @@ plugins {
 
 group = 'by.shakhau'
 version = '0.0.1-SNAPSHOT'
-description = 'core-auth-service'
+description = 'core'
 
 bootJar {
     enabled = false
@@ -28,16 +28,11 @@ repositories {
 }
 
 dependencies {
-    implementation 'org.springframework.boot:spring-boot-starter-web'
-    implementation 'org.springframework.boot:spring-boot-starter-security'
+    implementation 'org.springframework.boot:spring-boot-starter-json'
 
     implementation 'org.springframework.kafka:spring-kafka'
 
     implementation 'org.springframework.retry:spring-retry'
-
-    implementation 'io.jsonwebtoken:jjwt-api:0.12.6'
-    implementation 'io.jsonwebtoken:jjwt-impl:0.12.6'
-    implementation 'io.jsonwebtoken:jjwt-jackson:0.12.6'
 
     implementation 'jakarta.persistence:jakarta.persistence-api:3.1.0'
     implementation 'org.springframework.data:spring-data-commons'

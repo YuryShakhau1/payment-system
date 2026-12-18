@@ -6,6 +6,13 @@ on:
       - main
       - dev
       - 'feat**'
+    paths:
+      - 'order-service/**'
+      - 'core/**'
+      - 'core-web/**'
+      - 'build.gradle'
+      - 'settings.gradle'
+      - '.github/workflows/order-service-ci.yml'
 
 jobs:
   build-test-analysis:

@@ -174,8 +174,8 @@ volumes:
 The base URL for all API endpoints.
 
 ### Authentication
-All requests must include a Bearer token in the HTTP Authorization header:
-`Authorization: Bearer <your_access_token>`
+All requests must include an access token in cookie with accessToken value in the HTTP Authorization header:
+`Cookie: <your_access_token>`
 
 ## User REST endpoints
 
@@ -184,7 +184,7 @@ All requests must include a Bearer token in the HTTP Authorization header:
 ### 1. Create new user.
 
 POST /users  
-`Authorization: Bearer <your_access_token>` with ADMIN role  
+`Cookie: <your_access_token>` with ADMIN role  
 `Content-Type: application/json`  
 
 ```json
@@ -247,7 +247,7 @@ POST /users/create-admin
 ### 2. Get current user info.
 
 GET /users/me  
-`Authorization: Bearer <your_access_token>`  
+`Cookie: <your_access_token>`  
 
 * **Success (200):**
 ```json
@@ -266,7 +266,7 @@ GET /users/me
 ### 3. Get user info by id.
 
 GET /users/{id}  
-`Authorization: Bearer <your_access_token>` with ADMIN role  
+`Cookie: <your_access_token>` with ADMIN role  
 
 `id` - user id.  
 
@@ -287,7 +287,7 @@ GET /users/{id}
 ### 4. Get user info list by first and last name.
 
 GET /users?firstName=<first_user_name>&lastName=<last_user_name>
-`Authorization: Bearer <your_access_token>` with ADMIN role
+`Cookie: <your_access_token>` with ADMIN role
 
 `firstName` - first username prefix. Not mandatory.  
 `laststName` - last username prefix. Not mandatory.  
@@ -330,7 +330,7 @@ GET /users?firstName=<first_user_name>&lastName=<last_user_name>
 ### 5. Update new user.
 
 PUT /users/{id}  
-`Authorization: Bearer <your_access_token>` with ADMIN role  
+`Cookie: <your_access_token>` with ADMIN role  
 `Content-Type: application/json`  
 
 `id` - user id.  
@@ -362,7 +362,7 @@ PUT /users/{id}
 ### 6. Update user active status.
 
 PATCH /users/{id}?active=<true_or_false_user_status>  
-`Authorization: Bearer <your_access_token>` with ADMIN role  
+`Cookie: <your_access_token>` with ADMIN role  
 
 `active` - user active status to change.  
 
@@ -375,7 +375,7 @@ PATCH /users/{id}?active=<true_or_false_user_status>
 ### 1. Create new payment cart.
 
 POST /users/payment-cards?userId={userId}  
-`Authorization: Bearer <your_access_token>` with ADMIN role  
+`Cookie: <your_access_token>` with ADMIN role  
 `Content-Type: application/json`  
 
 ```json
@@ -403,7 +403,7 @@ POST /users/payment-cards?userId={userId}
 ### 2. Get payment cards by user id.
 
 GET /users/payment-cards?userId={userId}?active=<true_or_false_user_status>  
-`Authorization: Bearer <your_access_token>` with ADMIN role  
+`Cookie: <your_access_token>` with ADMIN role  
 
 `active` - not mandatory payment card status. If absent it returns payment cards with any status
 
@@ -425,7 +425,7 @@ GET /users/payment-cards?userId={userId}?active=<true_or_false_user_status>
 ### 3. Get current user payment cards.
 
 GET /users/payment-cards/me  
-`Authorization: Bearer <your_access_token>`  
+`Cookie: <your_access_token>`  
 
 * **Success (200):**
 ```json
@@ -445,7 +445,7 @@ GET /users/payment-cards/me
 ### 4. Get payment card by id.
 
 GET /users/payment-cards/{id}  
-`Authorization: Bearer <your_access_token>`  
+`Cookie: <your_access_token>`  
 
 `id` - payment card id
 
@@ -467,7 +467,7 @@ GET /users/payment-cards/{id}
 ### 5. Get payment cards by user first and last name.
 
 GET /users/payment-cards?firstName=<first_user_name>&lastName=<last_user_name>  
-`Authorization: Bearer <your_access_token>` with ADMIN role  
+`Cookie: <your_access_token>` with ADMIN role  
 
 `firstName` - first username prefix. Not mandatory.  
 `laststName` - last username prefix. Not mandatory.  
@@ -509,7 +509,7 @@ GET /users/payment-cards?firstName=<first_user_name>&lastName=<last_user_name>
 ### 5. Update payment card.
 
 PUT /users/payment-cards/{id}/users/{userId}  
-`Authorization: Bearer <your_access_token>` with ADMIN role  
+`Cookie: <your_access_token>` with ADMIN role  
 `Content-Type: application/json`  
 
 `id` - payment card id.  
@@ -539,7 +539,7 @@ PUT /users/payment-cards/{id}/users/{userId}
 ### 6. Update payment card active status.
 
 PATCH /users/payment-cards/{id}?active=<true_or_false_user_status>  
-`Authorization: Bearer <your_access_token>` with ADMIN role  
+`Cookie: <your_access_token>` with ADMIN role  
 
 `active` - user active status to change.
 

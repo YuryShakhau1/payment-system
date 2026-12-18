@@ -1,6 +1,6 @@
 package by.shakhau.ps.auth.controller.dto.request;
 
-import by.shakhau.ps.auth.model.Password;
+import by.shakhau.ps.core.model.Password;
 import by.shakhau.ps.core.service.model.serialization.SafePasswordDeserializer;
 import by.shakhau.ps.core.service.model.serialization.SafePasswordSerializer;
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize;

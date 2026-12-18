@@ -14,6 +14,8 @@ import java.util.List;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -100,5 +102,54 @@ class UserRoleServiceImplTest {
 
         verify(roleService).findIdByName(roleName);
         verify(repository).deleteUserRole(userId, roleId);
+    }
+
+    @Test
+    void updateUserRoles_whenEmptyRoleNames_shouldDeleteAllUserRoles() {
+        // given
+        UUID userId = UUID.randomUUID();
+        Role userRole = new Role(1L, "ROLE_USER");
+        Role adminRole = new Role(2L, "ROLE_ADMIN");
+        when(roleService.findByUserId(userId)).thenReturn(List.of(userRole, adminRole));
+        when(roleService.findAll()).thenReturn(List.of(userRole, adminRole));
+
+        // when
+        service.updateUserRoles(userId, List.of());
+
+        // then
+        verify(repository).deleteUserRoles(userId, List.of(1L, 2L));
+        verify(repository, never()).addUserRole(any(), any());
+    }
+
+    @Test
+    void updateUserRoles_whenRoleNameUnknown_shouldIgnoreUnknownRole() {
+        // given
+        UUID userId = UUID.randomUUID();
+        Role userRole = new Role(1L, "ROLE_USER");
+        when(roleService.findByUserId(userId)).thenReturn(List.of());
+        when(roleService.findAll()).thenReturn(List.of(userRole));
+
+        // when
+        service.updateUserRoles(userId, List.of("ROLE_UNKNOWN"));
+
+        // then
+        verify(repository).deleteUserRoles(userId, List.of());
+        verify(repository, never()).addUserRole(any(), any());
+    }
+
+    @Test
+    void updateUserRoles_whenRoleAlreadyAssigned_shouldNotAddRoleAgain() {
+        // given
+        UUID userId = UUID.randomUUID();
+        Role userRole = new Role(1L, "ROLE_USER");
+        when(roleService.findByUserId(userId)).thenReturn(List.of(userRole));
+        when(roleService.findAll()).thenReturn(List.of(userRole));
+
+        // when
+        service.updateUserRoles(userId, List.of("ROLE_USER"));
+
+        // then
+        verify(repository).deleteUserRoles(userId, List.of());
+        verify(repository, never()).addUserRole(any(), any());
     }
 }

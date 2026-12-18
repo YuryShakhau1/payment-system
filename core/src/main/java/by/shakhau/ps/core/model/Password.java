@@ -1,4 +1,4 @@
-package by.shakhau.ps.auth.model;
+package by.shakhau.ps.core.model;
 
 public interface Password {
 

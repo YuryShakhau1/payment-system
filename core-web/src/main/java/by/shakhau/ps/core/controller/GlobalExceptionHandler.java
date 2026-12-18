@@ -63,8 +63,13 @@ public class GlobalExceptionHandler {
             return buildErrorResponse(status, "Server error", request);
         }
 
-        log.warn("Status: {}, request: {}, exception message: {}",
-                status.value(), request.getRequestURI(), exception.getMessage());
+        if (localProfile) {
+            log.error("Status: {}, request: {}, exception message: {}",
+                    status.value(), request.getRequestURI(), exception.getMessage(), exception);
+        } else {
+            log.warn("Status: {}, request: {}, exception message: {}",
+                    status.value(), request.getRequestURI(), exception.getMessage());
+        }
 
         return buildErrorResponse(status, exception, request);
     }

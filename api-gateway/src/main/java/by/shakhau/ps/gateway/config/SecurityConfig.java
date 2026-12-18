@@ -43,6 +43,10 @@ public class SecurityConfig {
                         // Actuator
                         .pathMatchers("/actuator/**").permitAll()
 
+                        // Key cloak
+                        .pathMatchers(
+                                "/auth/keycloak/callback", "/realms/**", "/resources/**", "/js/**", "/robots.txt").permitAll()
+
                         // Auth service
                         .pathMatchers(POST, "/auth/login").permitAll()
                         .pathMatchers(GET, "/auth/public-key").permitAll()
